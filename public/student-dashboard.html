@@ -24,7 +24,7 @@ if (!sessionRole) window.location.replace('./');
 else if (sessionRole !== 'student') window.location.replace('./faculty-dashboard.html');
 
 const CAMPUS_BLOCKS = {
-  'Block 1 - Heritage Block': ['Central Administration', 'Admissions Office', 'Placement Cell'],
+  'Block 1 - Heritage Block': ['Human Resources', 'Admissions Office', 'Placement office', 'Examination office'],
   'Block 2': ['Central Library and Information Centre'],
   'Block 3': ['Department of Automobile Engineering'],
   'Block 4': ['Department of Aeronautical Engineering'],
@@ -38,7 +38,8 @@ const CAMPUS_BLOCKS = {
   'Block 13': ['School of Arts, Science, and Commerce'],
   'Block 14': ['Department of Architecture'],
   'Block 16': ['MBA'],
-  'Block 17': ['MCA']
+  'Block 17': ['MCA'],
+  'Business Block – 13': ['MCA']
 };
 
 function campusDateString(value) {

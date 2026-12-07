@@ -25,12 +25,30 @@ function showAlert(message, type = 'error') {
     setTimeout(() => alertBox.classList.add('hidden'), 4000);
 }
 
-// 1. Handle Registration (Automatically classifies role based on USN format)
+const studentCourseField = document.getElementById('student-course-field');
+const studentCourseSelect = document.getElementById('reg-course');
+const registrationEmail = document.getElementById('reg-email');
+
+function updateStudentCourseField() {
+    const [, emailDomain] = registrationEmail.value.trim().toLowerCase().split('@');
+    const isStudentEmail = emailDomain === 'dsce.edu.in';
+    studentCourseField.classList.toggle('hidden', !isStudentEmail);
+    studentCourseSelect.disabled = !isStudentEmail;
+    studentCourseSelect.required = isStudentEmail;
+    if (!isStudentEmail) studentCourseSelect.value = '';
+}
+
+registrationEmail.addEventListener('input', updateStudentCourseField);
+updateStudentCourseField();
+
+// 1. Handle Registration (Classifies role and checks student course against the USN)
 document.getElementById('register-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim();
     const password = document.getElementById('reg-password').value;
+    updateStudentCourseField();
+    const course = studentCourseSelect.value;
 
     const [emailLocalPart, emailDomain, ...extraEmailParts] = email.toLowerCase().split('@');
     const isStudentEmail = emailDomain === 'dsce.edu.in' &&
@@ -41,12 +59,16 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
         showAlert('Use a student @dsce.edu.in USN email or a faculty name+course+vtu@dayanandasagar.edu email.');
         return;
     }
+    if (isStudentEmail && !course) {
+        showAlert('Select the course that matches your USN.');
+        return;
+    }
 
     try {
         const res = await fetch(`${API_BASE}/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, password })
+            body: JSON.stringify({ name, email, password, course })
         });
         const data = await res.json();
 

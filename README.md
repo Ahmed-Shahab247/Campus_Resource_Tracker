@@ -62,6 +62,7 @@ The `POST /api/auth/register` endpoint:
 
 - accepts name, email, and password
 - accepts student `@dsce.edu.in` USN emails and faculty `name+course+vtu@dayanandasagar.edu` emails
+- asks student registrants to select their course and verifies it against the two-letter branch code in the USN
 - determines the user's role:
   - student accounts are inferred from the DSCE USN pattern and branch code
   - faculty accounts are inferred from the course segment between the plus signs (for example, `name+mca+vtu@dayanandasagar.edu`)
@@ -117,6 +118,8 @@ The resource model stores information such as:
 - availability status
 
 The `GET /api/resources/` route lists available resources and ensures placeholder rooms for the configured campus blocks and their listed departments and facilities exist, using sample room numbers.
+
+Both dashboards also include a campus locations directory. Specific room entries for the Heritage Block offices and the MCA event venue in Business Block 13 are available in the booking catalog; building-, floor-, or nearby-location-only details are informational and are not bookable resources.
 
 ### 5. Booking workflow
 

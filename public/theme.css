@@ -52,6 +52,8 @@ button,input,select{font:inherit;color:inherit}
 .panel-head{margin-bottom:24px}
 .panel-head h2{font-size:18px;font-weight:500;letter-spacing:-.01em}
 .panel-head p{color:var(--mute);font-size:14px;margin-top:4px}
+.campus-directory summary{cursor:pointer;font-weight:500}
+.campus-directory-note{margin:12px 0 16px}
 .account-settings summary{cursor:pointer;font-weight:500}
 .account-settings-content{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--gap);margin-top:20px}
 .account-action{display:grid;align-content:start;gap:16px;padding-top:16px;border-top:1px solid var(--line)}

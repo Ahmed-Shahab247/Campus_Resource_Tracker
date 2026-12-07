@@ -26,6 +26,17 @@ const SLOTS = [
   { value: '16:00 - 17:00', label: '04:00 PM - 05:00 PM' },
   { value: '17:00 - 18:00', label: '05:00 PM - 06:00 PM' }
 ];
+const CAMPUS_LOCATIONS = [
+  { building: 'Heritage Block', facility: 'Human Resources', location: 'Room 101' },
+  { building: 'Heritage Block', facility: 'Placement office', location: 'Room 103' },
+  { building: 'Heritage Block', facility: 'Examination office', location: 'Room 1' },
+  { building: 'Business Block – 13', facility: 'First-year block', location: 'Building number 13' },
+  { building: 'Business Block – 13', facility: 'MCA event venue', location: 'Room 507' },
+  { building: 'Electronics Block – 17', facility: 'Electronics / ECE / ETE', location: 'ECE/TC on the 5th floor' },
+  { building: 'Automobile Block – 03', facility: 'Automobile Engineering', location: 'Exact classroom numbers not verified' },
+  { building: 'New Engineering Block – 04', facility: 'Aeronautical Engineering', location: 'Exact classroom numbers not verified' },
+  { building: 'IT-ML Block – 22', facility: 'IT / ML building', location: 'Near Nelson Mandela Hostel' }
+];
 const isMorning = slot => parseInt(slot.value.split(':')[0], 10) < 13;   // locked by default
 const isSlotLockExempt = (resource, date) => {
   if (['Block 1 - Heritage Block', 'Block 2'].includes(resource?.building)) return true;
@@ -54,6 +65,25 @@ function Toast({ toast }) {
   if (!toast) return null;
   const Icon = toast.type === 'success' ? I.CheckCircle2 : I.AlertCircle;
   return <div className={`toast toast--${toast.type}`} role="status"><Icon size={18} strokeWidth={1.5} />{toast.message}</div>;
+}
+
+function CampusDirectory() {
+  return (
+    <details className="panel campus-directory">
+      <summary>Campus locations</summary>
+      <p className="muted campus-directory-note">Building and floor references are informational; only entries with a specific room are available in booking.</p>
+      <table className="tbl">
+        <thead><tr><th>Building</th><th>Department or facility</th><th>Room / location</th></tr></thead>
+        <tbody>{CAMPUS_LOCATIONS.map((item, index) => (
+          <tr key={`${item.building}-${item.facility}-${index}`}>
+            <td data-label="Building">{item.building}</td>
+            <td data-label="Department or facility">{item.facility}</td>
+            <td data-label="Room / location">{item.location}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </details>
+  );
 }
 
 function NotificationCenter() {
@@ -167,6 +197,7 @@ function Shell({ portal, tag, toast, notify, children }) {
       </div></header>
       <main className="container">
         <AccountSettings notify={notify} />
+        <CampusDirectory />
         {children}
       </main>
       <Toast toast={toast} />

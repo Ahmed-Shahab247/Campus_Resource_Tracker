@@ -29,6 +29,11 @@ const userSchema = new mongoose.Schema({
         default: 'General',
         required: true
     },
+    course: {
+        type: String,
+        trim: true,
+        default: ''
+    },
     otp: { 
         type: String 
     },

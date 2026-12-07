@@ -7,9 +7,10 @@ const Resource = require('../models/Resource');
 router.get('/', async (req, res) => {
     try {
         const defaultResources = [
-            { building: "Block 1 - Heritage Block", course: "Central Administration", roomNumber: "Room 101", type: "meeting_room", capacity: 30 },
+            { building: "Block 1 - Heritage Block", course: "Human Resources", roomNumber: "Room 101", type: "meeting_room", capacity: 30 },
             { building: "Block 1 - Heritage Block", course: "Admissions Office", roomNumber: "Room 102", type: "meeting_room", capacity: 20 },
-            { building: "Block 1 - Heritage Block", course: "Placement Cell", roomNumber: "Room 103", type: "meeting_room", capacity: 30 },
+            { building: "Block 1 - Heritage Block", course: "Placement office", roomNumber: "Room 103", type: "meeting_room", capacity: 30 },
+            { building: "Block 1 - Heritage Block", course: "Examination office", roomNumber: "Room 1", type: "meeting_room", capacity: 20 },
             { building: "Block 2", course: "Central Library and Information Centre", roomNumber: "Room 201", type: "classroom", capacity: 100 },
             { building: "Block 3", course: "Department of Automobile Engineering", roomNumber: "Room 301", type: "classroom", capacity: 60 },
             { building: "Block 3", course: "Department of Automobile Engineering", roomNumber: "Lab 302", type: "lab", capacity: 40 },
@@ -29,12 +30,22 @@ router.get('/', async (req, res) => {
             { building: "Block 10", course: "Department of Biotechnology", roomNumber: "Lab 1002", type: "lab", capacity: 40 },
             { building: "Block 12", course: "Dayananda Sagar Pre-University College (DSPC)", roomNumber: "Room 1201", type: "classroom", capacity: 60 },
             { building: "Block 13", course: "School of Arts, Science, and Commerce", roomNumber: "Room 1301", type: "classroom", capacity: 60 },
+            { building: "Business Block – 13", course: "MCA", roomNumber: "Room 507", type: "meeting_room", capacity: 60 },
             { building: "Block 14", course: "Department of Architecture", roomNumber: "Room 1401", type: "classroom", capacity: 60 },
             { building: "Block 14", course: "Department of Architecture", roomNumber: "Studio 1402", type: "lab", capacity: 40 },
             { building: "Block 16", course: "MBA", roomNumber: "Room 1601", type: "classroom", capacity: 60 },
             { building: "Block 17", course: "MCA", roomNumber: "Room 1701", type: "classroom", capacity: 60 },
             { building: "Block 17", course: "MCA", roomNumber: "Lab 1702", type: "lab", capacity: 40 }
         ];
+
+        await Resource.updateOne(
+            { building: "Block 1 - Heritage Block", course: "Central Administration", roomNumber: "Room 101" },
+            { $set: { course: "Human Resources" } }
+        );
+        await Resource.updateOne(
+            { building: "Block 1 - Heritage Block", course: "Placement Cell", roomNumber: "Room 103" },
+            { $set: { course: "Placement office" } }
+        );
 
         await Resource.bulkWrite(defaultResources.map(resource => ({
             updateOne: {

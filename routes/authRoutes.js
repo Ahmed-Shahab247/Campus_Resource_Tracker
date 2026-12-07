@@ -12,12 +12,41 @@ const { verifyToken } = require('../middleware/authMiddleware');
 const { createEmailTransporter, sendEmail } = require('../services/emailService');
 const STUDENT_EMAIL_DOMAIN = 'dsce.edu.in';
 const FACULTY_EMAIL_DOMAIN = 'dayanandasagar.edu';
+const STUDENT_COURSES = {
+    AE: { course: 'Aeronautical Engineering', department: 'Department of Aeronautical Engineering' },
+    AI: { course: 'Artificial Intelligence & Machine Learning', department: 'Artificial Intelligence & Machine Learning' },
+    AU: { course: 'Automobile Engineering', department: 'Department of Automobile Engineering' },
+    BA: { course: 'MBA', department: 'MBA' },
+    BT: { course: 'Biotechnology', department: 'Department of Biotechnology' },
+    CB: { course: 'Computer Science & Business Systems', department: 'Computer Science & Business Systems' },
+    CD: { course: 'Computer Science & Engineering (Data Science)', department: 'Computer Science & Engineering (Data Science)' },
+    CG: { course: 'Computer Science & Design', department: 'Computer Science & Design' },
+    CH: { course: 'Chemical Engineering', department: 'Chemical Engineering' },
+    CS: { course: 'Computer Science & Engineering', department: 'CSE' },
+    CV: { course: 'Civil Engineering', department: 'Civil' },
+    EC: { course: 'Electronics & Communication Engineering', department: 'Electronics & Communication Engineering' },
+    IS: { course: 'Information Science & Engineering', department: 'Information Science & Engineering' },
+    ME: { course: 'Mechanical Engineering', department: 'Department of Mechanical Engineering (Main labs and classrooms)' },
+    MC: { course: 'Master of Computer Applications', department: 'MCA' }
+};
 const FACULTY_DEPARTMENTS = {
     mca: 'MCA',
     mba: 'MBA',
     bba: 'BBA',
     cse: 'CSE',
     cv: 'Civil',
+    ae: 'Department of Aeronautical Engineering',
+    ai: 'Artificial Intelligence & Machine Learning',
+    au: 'Department of Automobile Engineering',
+    ba: 'MBA',
+    bt: 'Department of Biotechnology',
+    cb: 'Computer Science & Business Systems',
+    cd: 'Computer Science & Engineering (Data Science)',
+    cg: 'Computer Science & Design',
+    ch: 'Chemical Engineering',
+    ec: 'Electronics & Communication Engineering',
+    is: 'Information Science & Engineering',
+    me: 'Department of Mechanical Engineering (Main labs and classrooms)',
     eee: 'Department of Electrical & Electronics Engineering (EEE)',
     iem: 'Department of Industrial Engineering & Management (IEM)',
     automobile: 'Department of Automobile Engineering',
@@ -45,7 +74,7 @@ router.post('/register', async (req, res) => {
             });
         }
 
-        const { name, email, password } = req.body;
+        const { name, email, password, course: requestedCourse } = req.body;
         if (typeof name !== 'string' || !name.trim() || typeof password !== 'string' || !password) {
             return res.status(400).json({ message: 'Name and password are required.' });
         }
@@ -61,15 +90,25 @@ router.post('/register', async (req, res) => {
         const studentUsnRegex = /^1ds\d{2}[a-z]{2}\d{3}$/;
         let role;
         let department;
+        let course = '';
 
         if (emailDomain === STUDENT_EMAIL_DOMAIN && studentUsnRegex.test(emailLocalPart)) {
             role = 'student';
-            // Extract branch from USN (e.g., '1ds25mc006' -> 'mc' -> MCA)
             const branchCode = emailLocalPart.substring(5, 7).toUpperCase();
-            if (branchCode === 'MC') department = 'MCA';
-            else if (branchCode === 'CS') department = 'CSE';
-            else if (branchCode === 'CV') department = 'Civil';
-            else department = branchCode;
+            const studentCourse = STUDENT_COURSES[branchCode];
+            if (!studentCourse) {
+                return res.status(400).json({
+                    message: `The USN branch code ${branchCode} is not supported for student registration.`
+                });
+            }
+            if (typeof requestedCourse !== 'string' ||
+                requestedCourse.trim().toLowerCase() !== studentCourse.course.toLowerCase()) {
+                return res.status(400).json({
+                    message: `The USN branch code ${branchCode} matches ${studentCourse.course}. Select that course to register.`
+                });
+            }
+            course = studentCourse.course;
+            department = studentCourse.department;
         } else if (emailDomain === FACULTY_EMAIL_DOMAIN) {
             const facultyEmailMatch = emailLocalPart.match(/^([^+]+)\+([a-z0-9-]+)\+vtu$/);
             if (!facultyEmailMatch) {
@@ -96,7 +135,7 @@ router.post('/register', async (req, res) => {
         const passwordHash = await bcrypt.hash(password, 12);
 
         if (!user) {
-            user = new User({ name, email: cleanEmail, password: passwordHash, role, department, otp, otpExpires, isVerified: false });
+            user = new User({ name, email: cleanEmail, password: passwordHash, role, department, course, otp, otpExpires, isVerified: false });
         } else {
             user.name = name.trim();
             user.password = passwordHash;
@@ -104,6 +143,7 @@ router.post('/register', async (req, res) => {
             user.otpExpires = otpExpires;
             user.role = role;
             user.department = department;
+            user.course = course;
         }
 
         await user.save();
