@@ -13,13 +13,16 @@ app.use(cors());
 
 // Import Auth Routes
 const authRoutes = require('./routes/authRoutes');
-app.use('/api/auth', authRoutes); // <--- Make sure this line exists!
+app.use('/api/auth', authRoutes); 
 
 const resourceRoutes = require('./routes/resourceRoutes');
 app.use('/api/resources', resourceRoutes);
 
 const bookingRoutes = require('./routes/bookingRoutes');
 app.use('/api/bookings', bookingRoutes);
+
+const notificationRoutes = require('./routes/notificationRoutes');
+app.use('/api/notifications', notificationRoutes);
 
 const slotLockRoutes = require('./routes/slotLockRoutes');
 app.use('/api/slot-locks', slotLockRoutes);

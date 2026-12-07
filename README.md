@@ -13,6 +13,7 @@ The system supports:
 - Faculty and student role-based access
 - Resource listing and auto-seeding of campus resources
 - Booking requests with approval workflow
+- In-app and email notifications for new requests and booking decisions
 - Faculty-managed slot locking for departmental resources
 - Event visibility based on department and scope
 - Static frontend pages served from the public folder
@@ -23,7 +24,7 @@ The system supports:
 - Express.js
 - MongoDB with Mongoose
 - JWT authentication
-- Nodemailer for OTP email delivery
+- Nodemailer for OTP and booking notification emails
 - CORS and dotenv
 
 ## Architecture overview
@@ -142,7 +143,13 @@ The booking record includes:
 
 The project includes a lightweight resource booking lock mechanism to reduce race conditions when multiple users try to book the same room around the same time.
 
-### 6. Slot locking
+### 6. Notifications
+
+Students receive in-app notifications when a faculty member approves or rejects their booking. Faculty members in the resource's department (and faculty in the General department) receive a notification when a student submits a request. Notifications are available from the bell in either dashboard and can be marked read individually or all at once.
+
+When SMTP is configured, booking notifications are also emailed. Email delivery runs independently from saving the booking and its in-app notifications, so email delivery issues do not undo a booking request or decision.
+
+### 7. Slot locking
 
 The slot lock system supports faculty-managed restrictions for specific time slots on a resource.
 
@@ -158,7 +165,7 @@ Rules include:
 
 This helps prevent student booking attempts during blocked teaching or maintenance periods.
 
-### 7. Event visibility
+### 8. Event visibility
 
 The system also supports event records and departmental visibility.
 
@@ -211,7 +218,7 @@ Notes:
 
 - `MONGO_URI` is required for database connectivity.
 - `JWT_SECRET` is required for signing and verifying tokens.
-- SMTP settings are required for the OTP email flow.
+- SMTP settings are required for the OTP email flow and are used for booking notification emails.
 
 ## Installation
 
@@ -252,6 +259,12 @@ The server will start on `http://localhost:3000` by default.
 - `GET /api/bookings/my-bookings`
 - `GET /api/bookings/availability`
 - `POST /api/bookings/`
+
+### Notifications
+
+- `GET /api/notifications/` (authenticated)
+- `PATCH /api/notifications/:id/read` (authenticated)
+- `PATCH /api/notifications/read-all` (authenticated)
 
 ### Slot locks
 

@@ -6,6 +6,7 @@ const Booking = require('../models/Booking');
 const Resource = require('../models/Resource');
 const User = require('../models/User');
 const Event = require('../models/Event');
+const { notifyUsers } = require('../services/notificationService');
 const { randomUUID } = require('crypto');
 const { verifyToken } = require('../middleware/authMiddleware');
 
@@ -239,6 +240,33 @@ router.post('/', verifyToken, async (req, res) => {
             };
         });
 
+        if (result.status === 201) {
+            try {
+                const [student, facultyUsers] = await Promise.all([
+                    User.findById(req.user.userId).select('name email'),
+                    User.find({ role: 'faculty', isVerified: true }).select('_id name email department')
+                ]);
+                const recipients = facultyUsers.filter(user =>
+                    String(user.department).toLowerCase() === 'general' ||
+                    String(user.department).toLowerCase() === String(resource.course).toLowerCase()
+                );
+                const dateTime = new Intl.DateTimeFormat('en-IN', {
+                    timeZone: CAMPUS_TIME_ZONE,
+                    dateStyle: 'medium',
+                    timeStyle: 'short'
+                });
+                await notifyUsers(recipients, {
+                    type: 'BOOKING_REQUEST',
+                    title: 'New booking request',
+                    message: `${student ? student.name : 'A student'} requested ${resource.building} - ${resource.roomNumber} for ${purpose.trim()} on ${dateTime.format(startTimeDate)}.`,
+                    emailSubject: 'New Smart Campus RMS booking request',
+                    booking: result.body.booking._id
+                });
+            } catch (err) {
+                console.error('Error preparing faculty booking notifications:', err);
+            }
+        }
+
         return res.status(result.status).json(result.body);
 
     } catch (err) {
@@ -361,6 +389,31 @@ router.patch('/:id/status', verifyToken, async (req, res) => {
                 body: { message: `Booking ${status.toLowerCase()} successfully!`, booking }
             };
         });
+
+        if (result.status === 200) {
+            try {
+                const booking = result.body.booking;
+                const student = await User.findById(booking.user_id).select('_id email');
+                if (student && booking.resource_id) {
+                    const dateTime = new Intl.DateTimeFormat('en-IN', {
+                        timeZone: CAMPUS_TIME_ZONE,
+                        dateStyle: 'medium',
+                        timeStyle: 'short'
+                    });
+                    const title = `Booking ${status.toLowerCase()}`;
+                    const message = `Your booking for ${booking.resource_id.building} - ${booking.resource_id.roomNumber} on ${dateTime.format(booking.start_time)} was ${status.toLowerCase()}.`;
+                    await notifyUsers([student], {
+                        type: 'BOOKING_STATUS',
+                        title,
+                        message,
+                        emailSubject: `Smart Campus RMS booking ${status.toLowerCase()}`,
+                        booking: booking._id
+                    });
+                }
+            } catch (err) {
+                console.error('Error preparing student booking notification:', err);
+            }
+        }
 
         return res.status(result.status).json(result.body);
 

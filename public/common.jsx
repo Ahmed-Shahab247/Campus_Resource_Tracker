@@ -56,6 +56,104 @@ function Toast({ toast }) {
   return <div className={`toast toast--${toast.type}`} role="status"><Icon size={18} strokeWidth={1.5} />{toast.message}</div>;
 }
 
+function NotificationCenter() {
+  const [notifications, setNotifications] = useState([]);
+  const [open, setOpen] = useState(false);
+  const unreadCount = notifications.filter(notification => !notification.readAt).length;
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const response = await fetch(window.apiUrl('/api/notifications'), { headers: authHeaders() });
+      if (!response.ok) throw new Error('Could not load notifications.');
+      const data = await response.json();
+      if (!Array.isArray(data)) throw new Error('Notification response was invalid.');
+      setNotifications(data);
+    } catch (err) {
+      console.error('Failed to load notifications:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+    const timer = setInterval(loadNotifications, 15000);
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') loadNotifications();
+    };
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [loadNotifications]);
+
+  const markRead = async notification => {
+    if (notification.readAt) return;
+    try {
+      const response = await fetch(window.apiUrl(`/api/notifications/${notification._id}/read`), {
+        method: 'PATCH',
+        headers: authHeaders()
+      });
+      if (!response.ok) throw new Error('Could not mark notification as read.');
+      const updated = await response.json();
+      setNotifications(current => current.map(item => item._id === updated._id ? updated : item));
+    } catch (err) {
+      console.error('Failed to mark notification as read:', err);
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      const response = await fetch(window.apiUrl('/api/notifications/read-all'), {
+        method: 'PATCH',
+        headers: authHeaders()
+      });
+      if (!response.ok) throw new Error('Could not mark notifications as read.');
+      await loadNotifications();
+    } catch (err) {
+      console.error('Failed to mark notifications as read:', err);
+    }
+  };
+
+  return (
+    <div className="notification-center">
+      <button
+        className="btn btn-quiet notification-toggle"
+        type="button"
+        aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
+        aria-expanded={open}
+        onClick={() => setOpen(value => !value)}
+      >
+        <I.Bell size={17} strokeWidth={1.5} />
+        {unreadCount > 0 && <span className="notification-count">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+      </button>
+      {open && (
+        <section className="notification-popover" aria-label="Notifications">
+          <div className="notification-head">
+            <strong>Notifications</strong>
+            <button type="button" className="notification-mark-all" disabled={!unreadCount} onClick={markAllRead}>Mark all read</button>
+          </div>
+          <div className="notification-list">
+            {notifications.length === 0
+              ? <p className="notification-empty">You&apos;re all caught up.</p>
+              : notifications.map(notification => (
+                <button
+                  type="button"
+                  key={notification._id}
+                  className={`notification-item${notification.readAt ? '' : ' notification-item--unread'}`}
+                  onClick={() => markRead(notification)}
+                >
+                  <strong>{notification.title}</strong>
+                  <span>{notification.message}</span>
+                  <small>{new Date(notification.createdAt).toLocaleString()}</small>
+                </button>
+              ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function Shell({ portal, tag, toast, notify, children }) {
   return (
     <>
@@ -63,6 +161,7 @@ function Shell({ portal, tag, toast, notify, children }) {
         <div className="brand"><I.Leaf size={22} strokeWidth={1.5} /><span className="brand-name">Smart Campus RMS</span><span className="brand-portal">{portal}</span></div>
         <div className="topbar-right">
           <span className="user">{userEmail}</span>{tag}
+          <NotificationCenter />
           <button className="btn btn-quiet" onClick={handleLogout} aria-label="Logout"><I.LogOut size={16} strokeWidth={1.5} /><span className="hide-sm">Logout</span></button>
         </div>
       </div></header>

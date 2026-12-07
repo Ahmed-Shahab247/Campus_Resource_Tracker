@@ -4,11 +4,12 @@ const router = express.Router();
 const User = require('../models/User');
 const Booking = require('../models/Booking');
 const Event = require('../models/Event');
+const Notification = require('../models/Notification');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const nodemailer = require('nodemailer');
 const JWT_SECRET = require('../config/jwt');
 const { verifyToken } = require('../middleware/authMiddleware');
+const { createEmailTransporter, sendEmail } = require('../services/emailService');
 const STUDENT_EMAIL_DOMAIN = 'dsce.edu.in';
 const FACULTY_EMAIL_DOMAIN = 'dayanandasagar.edu';
 const FACULTY_DEPARTMENTS = {
@@ -33,24 +34,6 @@ async function passwordMatches(user, password) {
         return bcrypt.compare(password, user.password);
     }
     return user.password === password;
-}
-
-function createEmailTransporter() {
-    const host = process.env.SMTP_HOST;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-    const port = Number(process.env.SMTP_PORT || 587);
-
-    if (!host || !user || !pass || !Number.isInteger(port) || port < 1 || port > 65535) {
-        return null;
-    }
-
-    return nodemailer.createTransport({
-        host,
-        port,
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: { user, pass }
-    });
 }
 
 router.post('/register', async (req, res) => {
@@ -126,8 +109,7 @@ router.post('/register', async (req, res) => {
         await user.save();
 
         try {
-            await transporter.sendMail({
-                from: process.env.EMAIL_FROM || process.env.SMTP_USER,
+            await sendEmail(transporter, {
                 to: cleanEmail,
                 subject: 'Your Smart Campus RMS verification code',
                 text: `Your Smart Campus RMS verification code is ${otp}. It expires in 10 minutes.`,
@@ -197,6 +179,12 @@ router.post('/delete-account', verifyToken, async (req, res) => {
         await Event.deleteMany({
             $or: [
                 { organizer: user._id },
+                { booking: { $in: bookingIds } }
+            ]
+        });
+        await Notification.deleteMany({
+            $or: [
+                { recipient: user._id },
                 { booking: { $in: bookingIds } }
             ]
         });
